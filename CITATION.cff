@@ -19,7 +19,7 @@ keywords:
   - "mixed-radix representations"
   - "OEIS A116641"
   - "Lean 4"
- abstract: >-
+abstract: >-
   In our preceding study of the Terras stopping-time problem, composing the
   unaccelerated Collatz map C : Z^+ -> Z^+ along an admissible first-drop parity
   word of length L(j) = j + k(j) yielded a finite family of affine forms
