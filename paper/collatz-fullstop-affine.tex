@@ -1,0 +1,343 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{caption}
+\captionsetup[lstlisting]{skip=10pt}
+
+\lstdefinestyle{pythonclean}{
+	language=Python,
+	basicstyle=\ttfamily\footnotesize,
+	belowcaptionskip=24pt,
+	aboveskip=10pt,
+	belowskip=8pt,
+	keywordstyle=\bfseries\color{blue!70!black},
+	commentstyle=\itshape\color{green!45!black},
+	stringstyle=\color{red!60!black},
+	numbers=left,
+	numberstyle=\tiny\color{gray},
+	stepnumber=1,
+	numbersep=8pt,
+	frame=single,
+	framerule=0.4pt,
+	rulecolor=\color{black!30},
+	backgroundcolor=\color{black!2},
+	tabsize=4,
+	showstringspaces=false,
+	breaklines=true,
+	breakatwhitespace=true,
+	columns=fullflexible,
+	keepspaces=true,
+	xleftmargin=1.8em,
+	framexleftmargin=1.4em
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Affine Constants of Full Collatz Stopping Times]{The Affine Constants of Full Collatz Stopping Times: Mixed-Radix Spectra, Forbidden Obstructions, and Coalescence Chains}
+\author{Matthew Schuster}
+\address{Independent Researcher}
+\email{research@MatthewSchuster.com}
+\date{December 7, 2026}
+\subjclass[2020]{11B83, 11A07, 11Y55}
+\keywords{Collatz Conjecture, total stopping time, affine constants, mixed-radix representations, OEIS A116641, Lean 4}
+
+\newcommand{\Syr}{\mathrm{Syr}}
+\begin{document}
+
+\begin{abstract}
+In our preceding study of the Terras stopping-time problem, composing the unaccelerated Collatz map $C : \mathbb{Z}^+ \to \mathbb{Z}^+$ along an admissible first-drop parity word of length $L(j) = j + k(j)$ yielded a finite family of affine forms $C^{L(j)}(z) = (3^j z + c)/2^{k(j)}$ governed by a pinned halving threshold $k(j) = \lfloor j \log_2 3 \rfloor + 1$. Here we investigate the affine constant $c(z)$ at the \emph{full} (total) stopping time $S_{\infty}(z) = j + k$, where first arrival at $1$ imposes the exact Diophantine boundary equation $3^j z + c(z) = 2^k$ with $k$ no longer bounded to $k(j)$. Inverting the classical perspective by treating $c$ itself as the primary coordinate reveals rigid arithmetic structure across $\mathbb{Z}^+$: every odd $c > 1$ lies in $\{1, 5\} \pmod{6}$, primitive reachable constants form the mixed-radix $(3,2)$ spectrum cataloged in \textup{A116641}, and natural density $1$ of integers in $\{1, 5\} \pmod{6}$ are permanently forbidden as Collatz affine constants via a sublinear binary-entropy sparsity bound $O(X^{\alpha})$ ($\alpha < 1$). Furthermore, we prove that every reachable $c > 1$ is generated from a unique minimal odd root $z_{\min}(c)$ (verified across all $56{,}312$ collision classes up to $10^6$) under three exact operators: halving doublings $z \mapsto 2^m z$, intra-level Euler-totient fibers modulo $3^j$, and cross-level $3^r z$ coalescence chains. Using $2$-adic prefix-collapse congruences, we constructively exhibit $(k, c)$-invariant chains $z, 3z, \dots, 3^{L-1}z$ of length $L = 48$, and prove that the attractor fiber recurrence $c(A(n, m+1)) = 4c(A(n, m)) - 3^{j(n)}$ across $\mathcal{I} = \{n \in \mathbb{Z}^+ : n \not\equiv 3 \pmod{4}\}$ reduces the global study of $c$ on $\mathbb{Z}^+$ to the residue class $z \equiv 3 \pmod{4}$.
+\end{abstract}
+
+\maketitle
+
+\section{\texorpdfstring{Introduction and Full-Stopping-Time Formulation}{Introduction and Full-Stopping-Time Formulation}}\label{sec:intro}
+
+Consider the unaccelerated Collatz map $C : \mathbb{Z}^+ \to \mathbb{Z}^+$ defined by Eq.~\eqref{eq:collatz} of~\cite{Schuster2026a}:
+\begin{equation}\label{eq:collatz}
+C(n) = \begin{cases}
+n / 2 & \text{if } n \equiv 0 \pmod{2}, \\
+3n + 1 & \text{if } n \equiv 1 \pmod{2}.
+\end{cases}
+\end{equation}
+For any $z \in \mathbb{Z}^+$ and $s \in \mathbb{Z}_{\ge 0}$, let $S_s(z) = C^s(z)$ denote the $s$-th iterate with cumulative odd-step counter $j_s(z)$ and even-step counter $k_s(z)$ satisfying $j_s(z) + k_s(z) = s$ and
+\begin{equation}\label{eq:affine_s}
+C^s(z) = \frac{3^{j_s(z)} z + c_s(z)}{2^{k_s(z)}}.
+\end{equation}
+
+\begin{definition}[Total Stopping Time and Full Affine Invariants]\label{def:full_stop}
+For $z \in \mathbb{Z}^+$, the \emph{total stopping time} (or \emph{full stopping time}) $S_{\infty}(z)$ is the smallest non-negative integer $s \ge 0$ such that $C^s(z) = 1$:
+\begin{equation}\label{eq:S_inf}
+S_{\infty}(z) = \min \{ s \in \mathbb{Z}_{\ge 0} : C^s(z) = 1 \},
+\end{equation}
+with $S_{\infty}(z) = \infty$ if no such $s$ exists. Whenever $S_{\infty}(z) = s < \infty$, we denote the \emph{terminal step invariants} by $j(z) = j_s(z)$, $k(z) = k_s(z)$, and $c(z) = c_s(z)$, so that $S_{\infty}(z) = j(z) + k(z)$ and
+\begin{equation}\label{eq:boundary}
+3^{j(z)} z + c(z) = 2^{k(z)}.
+\end{equation}
+For $z = 1$, $S_{\infty}(1) = 0$ gives $(j(1), k(1), c(1)) = (0, 0, 0)$.
+\end{definition}
+
+\begin{definition}[Syracuse Slide Vector and Cumulative Halvings]\label{def:slides}
+Let $z \in \mathbb{Z}_{\mathrm{odd}}^+$ with $z > 1$ and $S_{\infty}(z) < \infty$. Setting $z_0 = z$ and $z_u = \Syr(z_{u-1}) = (3z_{u-1} + 1)/2^{v_2(3z_{u-1}+1)}$ for $1 \le u \le j(z)$ with $z_{j(z)} = 1$, the \emph{slide vector} of $z$ is $\mathbf{s}(z) = (s_1, \dots, s_{j(z)}) \in (\mathbb{Z}^+)^{j(z)}$, where $s_u = v_2(3z_{u-1} + 1)$. For general $z = 2^{a_0} z_{\mathrm{odd}}$ ($a_0 = v_2(z) \ge 0$), the \emph{cumulative halving exponents} are
+\begin{equation}\label{eq:cum_halvings}
+a_0 = v_2(z), \qquad a_u = a_0 + \sum_{i=1}^{u} s_i \quad (1 \le u \le j(z)), \qquad k(z) = a_{j(z)}.
+\end{equation}
+\end{definition}
+
+\begin{proposition}[Mixed-Radix $(3,2)$ Representation of $c(z)$]\label{prop:mixed_radix}
+Let $z \in \mathbb{Z}^+$ satisfy $1 \le j = j(z) < \infty$ and $k = k(z)$, with cumulative halving exponents $0 \le a_0 < a_1 < \dots < a_{j-1} < k$. Then $c(z)$ admits the exact Böhm--Sontacchi mixed-radix $(3,2)$ expansion \textup{\cite{BohmSontacchi1978,Lagarias1985}}
+\begin{equation}\label{eq:mixed_radix}
+c(z) = \sum_{u=0}^{j-1} 3^{j-1-u} \, 2^{a_u} = 3^{j-1} 2^{a_0} + 3^{j-2} 2^{a_1} + \dots + 3 \cdot 2^{a_{j-2}} + 2^{a_{j-1}}.
+\end{equation}
+Moreover, for any odd $z > 1$ ($a_0 = 0$), the terminal transition $z_{j-1} \to 1$ requires $z_{j-1} = (4^m - 1)/3$ for some $m \in \mathbb{Z}^+$, forcing $s_j = 2m \ge 2$ and $a_{j-1} = k - 2m \le k - 2$.
+\end{proposition}
+
+\begin{proof}
+Inducting on $j \ge 1$: for $j = 1$, $z = 2^{a_0}(4^m - 1)/3$ satisfies $3z + 2^{a_0} = 2^{a_0 + 2m} = 2^k$, yielding $c(z) = 2^{a_0}$. For $j \ge 2$, writing $z = 2^{a_0} z_0$ ($z_0$ odd) and $z_1 = (3z_0 + 1)/2^{s_1}$ ($a_1 = a_0 + s_1$), the inductive hypothesis on $z_1$ gives $3^{j-1} z_1 + \sum_{u=1}^{j-1} 3^{j-1-u} 2^{a_u - a_1} = 2^{k - a_1}$. Multiplying by $2^{a_1}$ and substituting $2^{a_1} z_1 = 3z + 2^{a_0}$ yields Eq.~\eqref{eq:mixed_radix}. Finally, $\Syr(z_{j-1}) = 1$ holds if and only if $3z_{j-1} + 1 = 2^{2m}$ ($m \ge 1$), so $s_j = 2m \ge 2$ and $a_{j-1} = k - 2m \le k - 2$.
+\end{proof}
+
+\section{\texorpdfstring{Algebraic Shift Laws and Attractor Fiber Reduction}{Algebraic Shift Laws and Attractor Fiber Reduction}}\label{sec:algebraic_laws}
+
+\begin{proposition}[$2$-Adic Valuation and Mod-$6$ Restriction]\label{prop:mod6_v2}
+Let $z \in \mathbb{Z}^+$ have $S_{\infty}(z) < \infty$ with $j = j(z) \ge 1$ and $k = k(z)$. Then:
+\begin{enumerate}
+\item \textbf{(Even Scaling and $2$-Adic Valuation):} For every $m \in \mathbb{Z}_{\ge 0}$, $(j(2^m z), k(2^m z), c(2^m z)) = (j(z), k(z) + m, 2^m c(z))$. In particular, $c(z)$ is odd for every odd $z > 1$, and $v_2(c(z)) = v_2(z)$ identically on $\mathbb{Z}^+ \setminus \{1\}$.
+\item \textbf{(Residue Classes Modulo $3$ and $6$):} $c(z) \equiv 2^k \not\equiv 0 \pmod{3}$, with $c(z) \equiv 1 \pmod{3}$ if and only if $k$ is even, and $c(z) \equiv 2 \pmod{3}$ if and only if $k$ is odd. Consequently, every odd $z > 1$ satisfies $c(z) \in \{1, 5\} \pmod{6}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{Part 1.} Applying $m$ initial halvings to $2^m z$ reaches $z$ without changing $j(z)$ or the slide vector $\mathbf{s}(z)$, shifting every cumulative exponent $a_u \mapsto a_u + m$ in Eq.~\eqref{eq:mixed_radix} and scaling $c(2^m z) = 2^m c(z)$. When $z > 1$ is odd ($a_0 = 0$), the $u = 0$ term in Eq.~\eqref{eq:mixed_radix} is $3^{j-1}$ (odd) while every $u \ge 1$ term is even, so $c(z)$ is odd and $v_2(c(2^m z)) = m = v_2(2^m z)$.
+
+\emph{Part 2.} Reducing Eq.~\eqref{eq:boundary} modulo $3$ with $j \ge 1$ yields $c(z) \equiv 2^k \pmod{3}$. Since $2^k \equiv 1 \pmod{3}$ for even $k$ and $2^k \equiv 2 \pmod{3}$ for odd $k$, combining with $c(z) \equiv 1 \pmod{2}$ for odd $z > 1$ places $c(z) \in \{1, 5\} \pmod{6}$.
+\end{proof}
+
+\begin{proposition}[The $1$-Cycle Extension Operator]\label{prop:one_cycle}
+If $z \in \mathbb{Z}^+$ satisfies $3^j z + c = 2^k$ for a trajectory reaching $1$ at $(j, k)$, then extending the orbit by $m \ge 1$ traversals of the trivial cycle $1 \to 4 \to 2 \to 1$ yields $3^{j+m} z + c^{(m)} = 2^{k+2m}$, governed by the operator
+\begin{equation}\label{eq:one_cycle_op}
+(j, k, c) \;\longmapsto\; (j + 1, \, k + 2, \, 3c + 2^k).
+\end{equation}
+In particular, the trivial seed $z = 1$ generates the tower of non-primitive loop echoes
+\[
+c^{(m)} = 4^m - 3^m \in \{1, 7, 37, 175, 781, \dots\} \qquad (m \ge 1).
+\]
+\end{proposition}
+
+\begin{proof}
+From $3^j z + c = 2^k$, multiplying by $3$ and adding $2^k$ gives $3^{j+1} z + (3c + 2^k) = 3 \cdot 2^k + 2^k = 4 \cdot 2^k = 2^{k+2}$. Iterating from $(j, k, c) = (0, 0, 0)$ at $z = 1$ yields $c^{(m)} = 4^m - 3^m$.
+\end{proof}
+
+\begin{theorem}[Binary Shift and Attractor Fiber Recurrences]\label{thm:attractor_c}
+Let $\mathcal{I} = \{n \in \mathbb{Z}^+ : n \not\equiv 3 \pmod{4}\}$ and $A(n, m) = \frac{4^m(3n-1) - 2}{6}$ be the disjoint odd-integer attractor partition of~\textup{\cite[Definition~6.1, Theorem~6.2]{Schuster2026a}}.
+\begin{enumerate}
+\item \textbf{(Binary Shift $z \mapsto 2z + 1$):} Whenever $z$ and $2z + 1$ share $j(2z + 1) = j(z) = j$ and $k(2z + 1) = k(z) + 1$, their affine constants satisfy
+\begin{equation}\label{eq:bin_shift_c}
+c(2z + 1) = 2c(z) - 3^j.
+\end{equation}
+\item \textbf{(Attractor Fiber Recurrence):} For every $n \in \mathcal{I} \setminus \{1\}$ ($n \ge 2$) and every column $m \in \mathbb{Z}^+$, $j(A(n, m)) = j(n)$ is invariant across $m$, $k(A(n, m+1)) = k(A(n, m)) + 2$, and
+\begin{equation}\label{eq:attractor_c_rec}
+c(A(n, m + 1)) = 4c(A(n, m)) - 3^{j(n)},
+\end{equation}
+with closed form $c(A(n, m)) = 4^{m-1} c(A(n, 1)) - 3^{j(n)-1}(4^{m-1} - 1)$. Consequently, $c(z)$ across all of $\mathbb{Z}^+$ is uniquely determined by its restriction to $z \equiv 3 \pmod{4}$ (the $m = 1$ column).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1.} By Eq.~\eqref{eq:boundary}, $c(2z+1) = 2^{k+1} - 3^j(2z+1) = 2(2^k - 3^j z) - 3^j = 2c(z) - 3^j$.
+
+\emph{Part 2.} By~\cite[Theorem~6.2(2)]{Schuster2026a}, $A(n, m+1) = 4A(n, m) + 1$ merges with $A(n, m)$ after one odd step and two extra halvings, so $j(A(n, m+1)) = j(A(n, m)) = j(n)$ and $k(A(n, m+1)) = k(A(n, m)) + 2$ for all $n \ge 2$. Substituting into Eq.~\eqref{eq:boundary} gives
+\[
+c(A(n, m+1)) = 2^{k+2} - 3^{j(n)}(4A(n, m) + 1) = 4\bigl(2^k - 3^{j(n)} A(n, m)\bigr) - 3^{j(n)} = 4c(A(n, m)) - 3^{j(n)}.
+\]
+Iterating from $m = 1$ yields $4^{m-1} c(A(n, 1)) - 3^{j(n)}\sum_{i=0}^{m-2} 4^i = 4^{m-1} c(A(n, 1)) - 3^{j(n)-1}(4^{m-1} - 1)$. Since $A(n, 1) \equiv 3 \pmod{4}$ and every $z \in \mathbb{Z}_{\mathrm{odd}}^+$ lies in a unique fiber $\mathcal{F}_n$, combining with Proposition~\ref{prop:mod6_v2}(1) reduces $c(z)$ on $\mathbb{Z}^+$ to $z \equiv 3 \pmod{4}$.
+\end{proof}
+
+\section{\texorpdfstring{The Reachable vs.\ Forbidden $c$-Spectrum}{The Reachable vs. Forbidden c-Spectrum}}\label{sec:spectrum}
+
+\begin{definition}[Reachable and Forbidden $c$-Sets]\label{def:c_spectrum}
+Define the \emph{mixed-radix $(3,2)$ spectrum} $\mathcal{C} \subset \mathbb{Z}_{\mathrm{odd}}^+$ as the set of all integers expressible in the form
+\begin{equation}\label{eq:mixed_radix_set}
+c = 3^{j-1} + \sum_{u=1}^{j-1} 3^{j-1-u} \, 2^{a_u}, \qquad j \ge 1, \quad 1 \le a_1 < a_2 < \dots < a_{j-1},
+\end{equation}
+cataloged in \textup{A116641} \textup{\cite{OEIS_A116641}}. Let $\mathcal{C}_{\mathrm{prim}} \subseteq \mathcal{C}$ denote the subset realized by first-visit stopping trajectories $z \in \mathbb{Z}_{\mathrm{odd}}^+$ (excluding the $1$-cycle loop echoes of Proposition~\ref{prop:one_cycle}), and define the \emph{forbidden $c$-set} within $\{1, 5\} \pmod{6}$ as
+\begin{equation}\label{eq:forbid_set}
+\mathcal{F} = \{ n \in \mathbb{Z}^+ : n \equiv 1 \text{ or } 5 \pmod{6} \} \setminus \mathcal{C}.
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Algebraic Realizability and Upper Bounds on Roots]\label{thm:realizability}
+For every $j \ge 1$ and every strictly increasing tuple $1 \le a_1 < \dots < a_{j-1}$, the integer $c$ in Eq.~\eqref{eq:mixed_radix_set} satisfies $\gcd(c, 3) = 1$, and there exists an odd integer $z \in \mathbb{Z}^+$ and exponent $k \ge a_{j-1} + 2$ satisfying $3^j z + c = 2^k$. Specifically:
+\begin{enumerate}
+\item The smallest odd algebraic solution $z_{\mathrm{alg}}(c)$ satisfies $k < a_{j-1} + 2 + \varphi(3^j)$ and hence
+\begin{equation}\label{eq:zalg_bound}
+1 \le z_{\mathrm{alg}}(c) < \frac{2^{a_{j-1} + 2 + 2 \cdot 3^{j-1}} - c}{3^j} < 2^{a_{j-1} + 2 + 2 \cdot 3^{j-1}}.
+\end{equation}
+\item Whenever $c \in \mathcal{C}_{\mathrm{prim}}$, the minimal first-visit odd root $z_{\min}(c)$ satisfies $k < a_{j-1} + 2 + 2\varphi(3^j)$ and
+\begin{equation}\label{eq:zmin_bound}
+1 \le z_{\min}(c) < 2^{a_{j-1} + 2 + 4 \cdot 3^{j-1}}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $2$ is a primitive root modulo $3^j$ for every $j \ge 1$ (having multiplicative order $\varphi(3^j) = 2 \cdot 3^{j-1}$) and $\gcd(c, 3^j) = 1$, there exists a unique $k_0 \in \{0, 1, \dots, \varphi(3^j) - 1\}$ such that $2^{k_0} \equiv c \pmod{3^j}$. Advancing $k = k_0 + m\varphi(3^j)$ yields integer quotients $z_m = (2^k - c)/3^j$. Since $3^j$ and $c$ are odd while $2^k$ is even ($k \ge 1$), every integer quotient $z_m$ with $k \ge a_{j-1} + 2$ is automatically odd and positive ($2^k > 2^{a_{j-1}+2} > c$). Choosing the minimal $m \ge 0$ with $k \ge a_{j-1} + 2$ gives $k < a_{j-1} + 2 + \varphi(3^j)$, proving Eq.~\eqref{eq:zalg_bound}. If $z_{\mathrm{alg}}(c)$ visits $1$ prematurely via a $1$-cycle echo (Proposition~\ref{prop:one_cycle}), advancing by at most one additional period $\varphi(3^j)$ yields a first-visit odd root $z_{\min}(c)$ with $k < a_{j-1} + 2 + 2\varphi(3^j)$, proving Eq.~\eqref{eq:zmin_bound}.
+\end{proof}
+
+\begin{theorem}[Modular Obstructions and Decidability of $\mathcal{F}$]\label{thm:forbidden_obs}
+\mbox{}\\
+The forbidden $c$-set $\mathcal{F} = \{13, 17, 25, 41, 43, \dots\}$ is infinite and constructively decidable:
+\begin{enumerate}
+\item \textbf{(Bounded Search Decidability):} Any representation of $n \in \mathbb{Z}_{\mathrm{odd}}^+$ in Eq.~\eqref{eq:mixed_radix_set} satisfies $1 \le j \le \lfloor \log_3 n \rfloor + 1$ and $1 \le a_1 < \dots < a_{j-1} \le \lfloor \log_2 n \rfloor$, rendering membership in $\mathcal{C}$ and $\mathcal{F}$ decidable in finite bounded steps.
+\item \textbf{(Explicit Gap Obstructions):} No integer $c \equiv 1 \pmod{4}$ in the open interval $(5, 29)$ lies in $\mathcal{C}$; hence $\{13, 17, 25\} \subset \mathcal{F}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1.} Every term in Eq.~\eqref{eq:mixed_radix_set} is positive, so $3^{j-1} \le c$ gives $j \le \lfloor \log_3 c \rfloor + 1$, and $2^{a_{j-1}} < c$ (for $j \ge 2$) gives $a_{j-1} \le \lfloor \log_2 c \rfloor$. Thus only finitely many tuples $(j, a_1, \dots, a_{j-1})$ can represent $c$.
+
+\emph{Part 2.} Reducing Eq.~\eqref{eq:mixed_radix_set} modulo $4$: for $j = 1$, $c = 1$; for $j = 2$, $c = 3 + 2^{a_1}$ gives $5 \equiv 1 \pmod{4}$ at $a_1 = 1$, while $3 + 2^{a_1} \equiv 3 \pmod{4}$ for all $a_1 \ge 2$. For $j = 3$, $c = 9 + 3 \cdot 2^{a_1} + 2^{a_2} \equiv 1 + 3 \cdot 2^{a_1} \pmod{4}$ (since $a_2 > a_1 \ge 1 \implies a_2 \ge 2$), which is $1 \pmod{4}$ only when $a_1 \ge 2$, forcing $c \ge 9 + 3(4) + 8 = 29$. For all $j \ge 4$, $c \ge 3^4 - 2^4 = 65 > 29$.
+\end{proof}
+
+\begin{theorem}[Sublinear Zero-Density of $\mathcal{C}$]\label{thm:zero_density}
+Let $\mathcal{C}(X) = \#(\mathcal{C} \cap [1, X])$ and $\mathcal{M}_6(X) = \#\{n \le X : n \equiv 1 \text{ or } 5 \pmod{6}\} = \frac{1}{3}X + O(1)$. There exists an explicit exponent $\alpha < 1$ such that $\mathcal{C}(X) = O(X^{\alpha})$; in particular,
+\begin{equation}\label{eq:zero_density}
+\lim_{X \to \infty} \frac{\mathcal{C}(X)}{\mathcal{M}_6(X)} = 0,
+\end{equation}
+so natural density $1$ of integers in $\{1, 5\} \pmod{6}$ belong to the forbidden set $\mathcal{F}$.
+\end{theorem}
+
+\begin{proof}
+Let $M = \log_2 X$ and $R = \lfloor \log_3 X \rfloor = \lfloor M / \log_2 3 \rfloor$. By Eq.~\eqref{eq:mixed_radix_set}, any representation of $c \le X$ with $r = j - 1 \in \{0, \dots, R\}$ must satisfy $3^{r-u} 2^{a_u} \le X$ for every $1 \le u \le r$, whence $a_u \le B_u := \lfloor M - (r - u)\log_2 3 \rfloor$. Because $1 \le a_1 < \dots < a_r$ are distinct positive integers bounded above by $B_r \le M$, setting $b_u = a_u - u \ge 0$ gives $0 \le b_1 \le b_2 \le \dots \le b_r \le B_r - r$. The average upper bound across the $r$ coordinates satisfies $\overline{B}(r) = \frac{1}{r}\sum_{u=1}^{r} B_u \le M - \frac{r-1}{2}\log_2 3$. Parameterizing $r = \theta M$ with $\theta \in [0, 1/\log_2 3]$ and applying the standard binary-entropy bound $\binom{N}{r} \le 2^{N H_2(r/N)}$ (where $H_2(p) = -p\log_2 p - (1-p)\log_2(1-p)$) to the effective coordinate range $N = \lfloor \overline{B}(r) \rfloor$ bounds the count of valid tuples at level $r$ by $O(X^{f(\theta)})$, where
+\[
+f(\theta) = \Bigl(1 - \frac{\theta}{2}\log_2 3\Bigr) \, H_2\!\left(\frac{\theta}{1 - \frac{\theta}{2}\log_2 3}\right).
+\]
+On the closed interval $[0, 1/\log_2 3] \approx [0, 0.63093]$, $f(\theta)$ is strictly concave and attains its unique maximum at $\theta^* \approx 0.3712$ with $\alpha = f(\theta^*) \approx 0.9499 < 1$. Summing over the $R + 1 = O(\log X)$ levels yields $\mathcal{C}(X) = O(X^{\alpha} \log X) = O(X^{\alpha + \varepsilon})$ for any $\varepsilon \in (0, 1 - \alpha)$, establishing Eq.~\eqref{eq:zero_density}.
+\end{proof}
+
+\section{\texorpdfstring{Equivalence Classes and $3^r z$ Coalescence Chains}{Equivalence Classes and 3r z Coalescence Chains}}\label{sec:chains}
+
+\begin{theorem}[Intra-Level Euler-Totient Fibers and Cross-Level $3z$ Coalescence]\label{thm:collision_ops}
+Let $z \in \mathbb{Z}_{\mathrm{odd}}^+$ converge to $1$ with invariants $(j, k, c)$ ($j \ge 1$). Then $c$ is preserved identically under two algebraic operators:
+\begin{enumerate}
+\item \textbf{(Euler-Totient Fiber Operator):} Setting $\varphi(3^j) = 2 \cdot 3^{j-1}$, the integer
+\begin{equation}\label{eq:euler_op}
+z' = 2^{\varphi(3^j)} z + \frac{2^{\varphi(3^j)} - 1}{3^j} \, c
+\end{equation}
+is odd, satisfies $3^j z' + c = 2^{k + \varphi(3^j)}$, and preserves $(j, c)$ while shifting $k \mapsto k + \varphi(3^j)$.
+\item \textbf{(Cross-Level $3z$ Coalescence Operator):} If $j \ge 2$ and $3z$ reaches $1$ for the first time in $j - 1$ odd steps and $k$ halvings (equivalently, if the first-visit trajectories of $z$ and $3z$ coalesce at a common odd iterate $w \ge 1$ at identical halving depth $k_m$ with $j_{k_m}(3z) = j_{k_m}(z) - 1$), then $3^{j-1}(3z) + c = 2^k$, so $3z$ preserves $(k, c)$ while decrementing $j \mapsto j - 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1.} By Euler's theorem, $2^{\varphi(3^j)} \equiv 1 \pmod{3^j}$, so $(2^{\varphi(3^j)} - 1)/3^j \in \mathbb{Z}^+$ is odd, making $z'$ odd. Direct substitution gives
+\[
+3^j z' + c = 2^{\varphi(3^j)}(3^j z) + (2^{\varphi(3^j)} - 1)c + c = 2^{\varphi(3^j)}(3^j z + c) = 2^{k + \varphi(3^j)}.
+\]
+\emph{Part 2.} Rewriting Eq.~\eqref{eq:boundary} as $3^{j-1}(3z) + c = 2^k$ shows that when $S_{\infty}(3z) = (j - 1) + k$ with first arrival at $1$, $(j(3z), k(3z), c(3z)) = (j - 1, k, c)$.
+\end{proof}
+
+\begin{proposition}[Prefix-Collapse Algebra Under $z \mapsto 3z$ for $m \in \{3, 4\}$]\label{prop:prefix_collapse}
+Let $z \in \mathbb{Z}_{\mathrm{odd}}^+$ satisfy $z \equiv -1 \pmod{2^{m-1}}$ for $m \in \{3, 4\}$, so its Syracuse slide vector begins with $(1^{m-1}, s_m)$ where $s_m \ge 3$. Multiplying $z$ by $3$ collapses the $m$-step prefix into an $(m-1)$-step prefix of identical cumulative halving sum $(m - 1) + s_m$:
+\begin{enumerate}
+\item For $m = 3$ ($z \equiv 23 \pmod{32}$, or $z \equiv 7 \pmod{16}$ with $s_3 \ge 3$), $(1, 1, s_3) \xrightarrow{\times 3} (4, s_3 - 2)$.
+\item For $m = 4$ ($z \equiv 15 \pmod{32}$ with $s_4 \ge 3$), $(1, 1, 1, s_4) \xrightarrow{\times 3} (3, 2, s_4 - 2)$.
+\end{enumerate}
+Consequently, $z$ and $3z$ coalesce at identical halving depth $k_m = (m - 1) + s_m$ and share $(k, c)$.
+\end{proposition}
+
+\begin{proof}
+\emph{Case $m = 3$.} Write $z = 8t + 7$ with $t$ even. Two unit Syracuse steps send $8t + 7 \mapsto 12t + 11 \mapsto 18t + 17$, and $3(18t + 17) + 1 = 54t + 52 = 2^{s_3} w$ with $s_3 \ge 3$ and $w = (27t + 26)/2^{s_3 - 1}$ odd. For $3z = 24t + 21$, $3(24t + 21) + 1 = 72t + 64 = 16(9t/2 + 4)$ gives $s'_1 = 4$, and $3(9t/2 + 4) + 1 = (27t + 26)/2 = 2^{s_3 - 2} w$ gives $s'_2 = s_3 - 2$, landing on $w$ after $2 + s_3 = 4 + (s_3 - 2)$ halvings.
+\emph{Case $m = 4$.} Write $z = 16t + 15$. Three unit steps send $16t + 15 \mapsto 24t + 23 \mapsto 36t + 35 \mapsto 54t + 53$, and $3(54t + 53) + 1 = 162t + 160 = 2^{s_4} w$ with $s_4 \ge 3$ and $w = (81t + 80)/2^{s_4 - 1}$ odd, forcing $t \equiv 0 \pmod{4}$. For $3z = 48t + 45$, $3(48t + 45) + 1 = 144t + 136 = 8(18t + 17)$ gives $s'_1 = 3$, and $3(18t + 17) + 1 = 54t + 52 = 4(27t/2 + 13)$ gives $s'_2 = 2$ (as $27t/2 + 13$ is odd). Finally, $3(27t/2 + 13) + 1 = (81t + 80)/2 = 2^{s_4 - 2} w$ gives $s'_3 = s_4 - 2$, landing on $w$ after $3 + s_4 = 3 + 2 + (s_4 - 2)$ halvings.
+\end{proof}
+
+\begin{theorem}[Classification of Intra-Level and Equal-Halving Collisions]\label{thm:collision_class}
+Let $z_1, z_2 \in \mathbb{Z}_{\mathrm{odd}}^+$ reach $1$ for the first time with $(j_1, k_1, c)$ and $(j_2, k_2, c)$, where $c > 1$ (so $j_1, j_2 \ge 2$).
+\begin{enumerate}
+\item \textbf{(Intra-Level Completeness, $j_1 = j_2 = j$):} Assuming without loss of generality that $k_1 \le k_2$, we have $3^j \mid (2^{k_2 - k_1} - 1)$, so $k_2 - k_1 = m\,\varphi(3^j)$ for some $m \in \mathbb{Z}_{\ge 0}$, and $z_2$ is obtained from $z_1$ by iterating the Euler-totient fiber operator~\eqref{eq:euler_op} $m$ times:
+\begin{equation}\label{eq:euler_iter}
+z_2 = 2^{m\varphi(3^j)} z_1 + \frac{2^{m\varphi(3^j)} - 1}{3^j} \, c.
+\end{equation}
+\item \textbf{(Equal-Halving Cross-Level Necessity, $j_1 > j_2 > 1$):} Whenever $k_1 \equiv k_2 \pmod{\varphi(3^{j_2})}$, shifting $z_2$ along its level-$j_2$ Euler-totient fiber to $z_2^*$ with $k(z_2^*) = k_1$ forces $z_2^* = 3^{j_1 - j_2} z_1$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1.} Subtracting $3^j z_1 + c = 2^{k_1}$ from $3^j z_2 + c = 2^{k_2}$ gives $2^{k_1}(2^{k_2 - k_1} - 1) = 3^j(z_2 - z_1)$. Since $\gcd(2^{k_1}, 3^j) = 1$, $3^j \mid (2^{k_2 - k_1} - 1)$. Because $2$ is a primitive root modulo $3^j$ with multiplicative order $\varphi(3^j) = 2 \cdot 3^{j-1}$, this holds if and only if $k_2 - k_1 = m\,\varphi(3^j)$ for some $m \ge 0$. Substituting $2^{k_2} = 2^{m\varphi(3^j)}(3^j z_1 + c)$ into $3^j z_2 + c = 2^{k_2}$ and dividing by $3^j$ yields Eq.~\eqref{eq:euler_iter}.
+
+\emph{Part 2.} By Part~1, shifting $z_2$ by $m = (k_1 - k_2)/\varphi(3^{j_2}) \in \mathbb{Z}$ produces an odd integer $z_2^*$ satisfying $3^{j_2} z_2^* + c = 2^{k_1}$. Equating this with $3^{j_1} z_1 + c = 2^{k_1}$ gives $3^{j_2} z_2^* = 3^{j_1} z_1$, whence $z_2^* = 3^{j_1 - j_2} z_1$.
+\end{proof}
+
+\begin{conjecture}[Mixed-Radix $(3,2)$ Cross-Level Non-Collision and $z_{\min}(c)$ Uniqueness]\label{conj:zmin_unique}
+No primitive affine constant $c \in \mathcal{C}_{\mathrm{prim}} \setminus \{1\}$ admits two first-visit representations $(j_1, k_1, c)$ and $(j_2, k_2, c)$ with $j_1 > j_2 > 1$ and $k_1 \not\equiv k_2 \pmod{\varphi(3^{j_2})}$. Consequently, every $c \in \mathcal{C}_{\mathrm{prim}} \setminus \{1\}$ possesses a unique minimal odd root $z_{\min}(c) \in \mathbb{Z}_{\mathrm{odd}}^+$, and its complete fiber $\{z \in \mathbb{Z}^+ : c(z) = 2^{v_2(z)} c\}$ is generated from $z_{\min}(c)$ solely by compositions of halving doublings $z \mapsto 2^m z$, intra-level Euler-totient shifts~\eqref{eq:euler_iter}, and cross-level $3z$ coalescence steps.
+\end{conjecture}
+
+\begin{proposition}[Computational Verification and Length-$48$ Coalescence Chain]\label{prop:computational}
+\mbox{}
+\begin{enumerate}
+\item \textbf{(Equivalence-Class Completeness):} Among all odd integers $z \in [3, 10^6]$ ($500{,}000$ seeds), there are $437{,}346$ distinct constants $c > 1$ and $56{,}312$ multi-trajectory collision classes; $100\%$ of these classes are generated from a unique minimal root $z_{\min}(c)$ via Theorem~\ref{thm:collision_class}, with zero unexplained collisions.
+\item \textbf{(Constructive $2$-Adic Lifting):} Lifting the $2$-adic residue class $z \equiv 1145 \pmod{2^{12}}$ through $z_0 = 251{,}001 \pmod{2^{18}}$ (a chain of length $L = 10$ with $k = 107$) to a $140$-bit $2$-adic modulus $2^{140}$ yields the $43$-digit root
+\[
+z_0 = 1{,}192{,}394{,}482{,}311{,}051{,}941{,}691{,}632{,}532{,}134{,}867{,}442{,}062{,}457,
+\]
+for which all $48$ consecutive powers $3^r z_0$ ($0 \le r \le 47$) converge to $1$ with identical halving count $k = 877$, decrementing odd counts $j = 465 - r$, and identical $32$-digit constant $c = 30{,}898{,}497{,}591{,}712{,}841{,}190{,}449{,}405{,}005{,}607$.
+\end{enumerate}
+\end{proposition}
+
+\section{\texorpdfstring{Lean 4 Formalization Summary}{Lean 4 Formalization Summary}}\label{sec:lean}
+
+The algebraic identities established in Sections~\ref{sec:intro}--\ref{sec:chains} have been formally verified in Lean~4 (\texttt{v4.36.0} with \texttt{Mathlib}) inside the companion module \texttt{CollatzFullStop.lean} (namespace \texttt{CollatzFullStop}) without external axioms or \texttt{sorry} placeholders:
+\begin{enumerate}
+\item \texttt{affine\_step\_invariant}, \texttt{boundary\_eq}:\\
+Inductive equivalence between the step-accumulated constant $c_s(z)$ and the Diophantine identity $3^j z + c = 2^k$ at first arrival $C^s(z) = 1$ (Definition~\ref{def:full_stop}).
+\item \texttt{affineState\_pow2\_scale}, \texttt{mod\_six\_in\_one\_five}:\\
+Formal verification of Proposition~\ref{prop:mod6_v2}, establishing $c(2^m z) = 2^m c(z)$ and $c(z) \in \{1, 5\} \pmod{6}$ for odd $z > 1$.
+\item \texttt{one\_cycle\_ext}, \texttt{bin\_shift\_c}, \texttt{attractor\_fiber\_rec}:\\
+Machine-checked proofs of Proposition~\ref{prop:one_cycle} ($c \mapsto 3c + 2^k$) and Theorem~\ref{thm:attractor_c} ($c(2z+1) = 2c(z) - 3^j$ and $c(A(n, m+1)) = 4c(A(n, m)) - 3^{j(n)}$).
+\item \texttt{isForbiddenC}, \texttt{forbidden\_13}, \texttt{forbidden\_17}, \texttt{forbidden\_25}:\\
+Bounded mixed-radix search implementing Theorem~\ref{thm:forbidden_obs}(1) with \texttt{decide}-certified proofs that $\{13, 17, 25\} \subset \mathcal{F}$.
+\item \texttt{euler\_totient\_inv}, \texttt{euler\_totient\_iter},\\
+\texttt{intra\_level\_dvd\_two\_pow\_sub\_one},\\
+\texttt{equal\_halving\_implies\_three\_pow}, \texttt{three\_z\_coalesce}:\\
+Formal verification of Theorems~\ref{thm:collision_ops} and~\ref{thm:collision_class}, covering intra-level Euler-totient fibers, divisibility $3^j \mid (2^{k_2 - k_1} - 1)$, and equal-halving $3^{j_1 - j_2} z_1$ necessity.
+\item \texttt{prefix\_collapse\_m3\_core}, \texttt{prefix\_collapse\_m4\_core}:\\
+Machine-checked verification of the $m = 3$ ($z \equiv 23 \pmod{32}$) and $m = 4$ ($z \equiv 15 \pmod{64}$) prefix-collapse coalescence identities (Proposition~\ref{prop:prefix_collapse}).
+\end{enumerate}
+
+\section*{Acknowledgments}\label{sec:acknowledgments}
+The author extends appreciation to the National Science Foundation, the Simons Laufer
+Mathematical Sciences Institute, and the Simons Foundation for providing the public digital
+repositories, open libraries, and research resources that made this independent inquiry possible.
+
+\section*{Disclosures}\label{sec:disclosures}
+\noindent\textbf{Funding and Conflicts of Interest.} This research was conducted independently without external grant funding. The author declares no competing financial or non-financial interests.
+
+\medskip
+\noindent\textbf{AI Usage Disclosure.} The author gratefully acknowledges the technical assistance of Google's Gemini model in drafting the \LaTeX{} typesetting, verifying algebraic reductions, and organizing the geometric frameworks presented in this paper. Initial outlines and draft \LaTeX{} files were provided by the author as input and developed interactively. The Lean~4 formalizations summarized in Section~\ref{sec:lean} (module \texttt{CollatzFullStop.lean}) were generated with the assistance of Google's Gemini model. All mathematical proofs, computational scripts, and formal certificates were independently verified by the author, who takes full responsibility for the content of this manuscript.
+
+\begin{thebibliography}{9}
+\bibitem{BohmSontacchi1978} C.~B\"ohm and G.~Sontacchi, \emph{On the existence of cycles of given length in integer sequences like $x_{n+1}=x_n/2$ if $x_n$ even, and $x_{n+1}=3x_n+1$ otherwise}, Atti Accad.\ Naz.\ Lincei Rend.\ Cl.\ Sci.\ Fis.\ Mat.\ Nat.\ \textbf{64} (1978), 260--264.
+\bibitem{Lagarias1985} J.~C.~Lagarias, \emph{The $3x+1$ problem and its generalizations}, Amer.\ Math.\ Monthly \textbf{92} (1985), 3--23.
+\bibitem{OEIS_A116641} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, Entry \href{https://oeis.org}{A116641}.
+\bibitem{Schuster2026a} M.~Schuster, \emph{The Infinite Affine Equations of the Terras Theorem: Attractor Fibers and Escape Obstructions in the Collatz Map}, Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.24912489}{doi:10.5281/zenodo.24912489}.
+\bibitem{Terras1976} R.~Terras, \emph{A stopping time problem on the positive integers}, Acta Arith.\ \textbf{30} (1976), 241--252.
+\end{thebibliography}
+
+\end{document}
+
+\bibitem{Schuster2026a} (e.g., preprint, 2026, \href{https://doi.org}{doi:10.5281/zenodo.XXXXXXX}

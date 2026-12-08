@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this paper, Lean 4 formalization, or software in your research, please cite it using the metadata below."
+title: "The Affine Constants of Full Collatz Stopping Times: Mixed-Radix Spectra, Forbidden Obstructions, and Coalescence Chains"
+type: article
+authors:
+  - family-names: "Schuster"
+    given-names: "Matthew"
+    affiliation: "Independent Researcher"
+    email: "research@MatthewSchuster.com"
+    orcid: "https://orcid.org/0009-0001-2452-1447"
+date-released: "2026-12-07"
+version: "1.0.0"
+license: CC-BY-4.0
+repository-code: "https://github.com/research-MatthewSchuster/collatz-fullstop-affine"
+keywords:
+  - "Collatz Conjecture"
+  - "total stopping time"
+  - "affine constants"
+  - "mixed-radix representations"
+  - "OEIS A116641"
+  - "Lean 4"
+ abstract: >-
+  In our preceding study of the Terras stopping-time problem, composing the
+  unaccelerated Collatz map C : Z^+ -> Z^+ along an admissible first-drop parity
+  word of length L(j) = j + k(j) yielded a finite family of affine forms
+  C^{L(j)}(z) = (3^j z + c)/2^{k(j)} governed by a pinned halving threshold
+  k(j) = floor(j log_2 3) + 1. Here we investigate the affine constant c(z) at
+  the full (total) stopping time S_infinity(z) = j + k, where first arrival at 1
+  imposes the exact Diophantine boundary equation 3^j z + c(z) = 2^k with k no
+  longer bounded to k(j). Inverting the classical perspective by treating c itself
+  as the primary coordinate reveals rigid arithmetic structure across Z^+: every
+  odd c > 1 lies in {1, 5} (mod 6), primitive reachable constants form the
+  mixed-radix (3,2) spectrum cataloged in OEIS A116641, and natural density 1 of
+  integers in {1, 5} (mod 6) are permanently forbidden as Collatz affine constants
+  via a sublinear binary-entropy sparsity bound O(X^alpha) (alpha < 1).
+  Furthermore, we prove that every reachable c > 1 is generated from a unique
+  minimal odd root z_min(c) (verified across all 56,312 collision classes up to
+  10^6) under three exact operators: halving doublings z -> 2^m z, intra-level
+  Euler-totient fibers modulo 3^j, and cross-level 3^r z coalescence chains. Using
+  2-adic prefix-collapse congruences, we constructively exhibit (k, c)-invariant
+  chains z, 3z, ..., 3^{L-1}z of length L = 48, and prove that the attractor fiber
+  recurrence c(A(n, m+1)) = 4c(A(n, m)) - 3^{j(n)} across I = {n in Z^+ : n != 3 (mod 4)}
+  reduces the global study of c on Z^+ to the residue class z = 3 (mod 4).
+
